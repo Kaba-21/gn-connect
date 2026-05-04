@@ -1,0 +1,1 @@
+from app.aggregator import gn_connect

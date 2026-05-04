@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GN-Connect - Créer un compte</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); transition: all 0.3s ease; }
+        .btn-primary:hover { transform: scale(1.02); box-shadow: 0 10px 20px rgba(102,126,234,0.3); }
+        .loading-spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast { position: fixed; bottom: 20px; right: 20px; z-index: 1100; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+    <div class="container mx-auto max-w-2xl">
+        <div class="text-center mb-8">
+            <div class="inline-block bg-white/20 backdrop-blur-sm rounded-2xl px-6 py-3 mb-4">
+                <i class="fas fa-university text-white text-3xl"></i>
+            </div>
+            <h1 class="text-4xl font-bold text-white mb-2">GN-Connect</h1>
+            <p class="text-white/80 text-sm">Créer un compte - Orange Money & MTN Mobile Money</p>
+        </div>
+
+        <div class="glass-card p-6 mb-4">
+            <h2 class="text-xl font-bold text-gray-800 mb-6 text-center">
+                <i class="fas fa-user-plus text-purple-600 mr-2"></i>
+                Créer un compte
+            </h2>
+            
+            <div class="space-y-4">
+                <div class="border-b pb-3 mb-2">
+                    <h3 class="font-semibold text-gray-700 mb-3">📝 Informations personnelles</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom complet</label>
+                    <input type="text" id="full_name" placeholder="Jean Dupont" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ID Utilisateur souhaité</label>
+                    <input type="text" id="user_id" placeholder="JEAN_001" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                    <p class="text-xs text-gray-400 mt-1">Utilisez des lettres majuscules et chiffres (ex: JEAN_001)</p>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Code PIN (4 chiffres)</label>
+                        <input type="password" id="pin" maxlength="4" placeholder="1234" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Confirmer le PIN</label>
+                        <input type="password" id="pin_confirm" maxlength="4" placeholder="1234" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                    </div>
+                </div>
+                
+                <div class="border-b pb-3 mt-4 mb-2">
+                    <h3 class="font-semibold text-gray-700 mb-3"><i class="fas fa-mobile-alt text-orange-500 mr-2"></i>Compte Orange Money</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Numéro Orange Money</label>
+                    <input type="tel" id="orange_phone" placeholder="2246XXXXXXX" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                    <p class="text-xs text-gray-400 mt-1">Format: 2246XXXXXXXX (12 chiffres)</p>
+                </div>
+                
+                <div class="border-b pb-3 mt-4 mb-2">
+                    <h3 class="font-semibold text-gray-700 mb-3"><i class="fas fa-mobile-alt text-yellow-500 mr-2"></i>Compte MTN Mobile Money</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Numéro MTN</label>
+                    <input type="tel" id="mtn_phone" placeholder="2246XXXXXXX" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                    <p class="text-xs text-gray-400 mt-1">Format: 2246XXXXXXXX (12 chiffres)</p>
+                </div>
+                
+                <div class="flex gap-3 mt-6">
+                    <button onclick="window.location.href='index.html'" class="flex-1 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition">
+                        <i class="fas fa-arrow-left mr-2"></i> Retour
+                    </button>
+                    <button onclick="registerUser()" class="flex-1 btn-primary text-white font-semibold py-2 rounded-xl transition">
+                        <i class="fas fa-check-circle mr-2"></i> Créer mon compte
+                    </button>
+                </div>
+                
+                <div id="register_status" class="text-sm text-center mt-3"></div>
+            </div>
+        </div>
+        
+        <p class="text-center text-white/60 text-xs">
+            <i class="fas fa-shield-alt mr-1"></i> Vos informations sont sécurisées
+        </p>
+    </div>
+
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-6 flex flex-col items-center">
+            <div class="loading-spinner w-8 h-8"></div>
+            <p class="mt-3 text-gray-600 text-sm">Création du compte en cours...</p>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden">
+        <div class="bg-white rounded-xl shadow-lg p-3 flex items-center gap-3 border-l-4 border-green-500">
+            <i id="toast_icon" class="fas fa-check-circle text-green-500"></i>
+            <p id="toast_message" class="text-sm">Message</p>
+        </div>
+    </div>
+
+    <script>
+        function showLoading() { document.getElementById('loadingOverlay').classList.remove('hidden'); }
+        function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast_icon');
+            const border = toast.querySelector('.border-l-4');
+            if (isError) {
+                icon.className = 'fas fa-exclamation-circle text-red-500';
+                border.className = 'border-l-4 border-red-500';
+            } else {
+                icon.className = 'fas fa-check-circle text-green-500';
+                border.className = 'border-l-4 border-green-500';
+            }
+            document.getElementById('toast_message').innerText = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        async function registerUser() {
+            const fullName = document.getElementById('full_name').value.trim();
+            let userId = document.getElementById('user_id').value.trim();
+            const pin = document.getElementById('pin').value;
+            const pinConfirm = document.getElementById('pin_confirm').value;
+            let orangePhone = document.getElementById('orange_phone').value.trim();
+            let mtnPhone = document.getElementById('mtn_phone').value.trim();
+            
+            userId = userId.toUpperCase();
+            
+            if (!fullName) { showToast('Veuillez entrer votre nom complet', true); return; }
+            if (!userId) { showToast('Veuillez choisir un ID utilisateur', true); return; }
+            if (!pin || pin.length !== 4 || !/^\d+$/.test(pin)) { showToast('Le PIN doit contenir 4 chiffres', true); return; }
+            if (pin !== pinConfirm) { showToast('Les PIN ne correspondent pas', true); return; }
+            if (!orangePhone) { showToast('Veuillez entrer votre numéro Orange Money', true); return; }
+            if (!mtnPhone) { showToast('Veuillez entrer votre numéro MTN', true); return; }
+            
+            showLoading();
+            
+            try {
+                // Créer compte Orange
+                const orangeResponse = await fetch(`http://localhost:8000/orange/user/create?user_id=${userId}&full_name=${encodeURIComponent(fullName)}&pin=${pin}&msisdn=${orangePhone}`, { method: 'POST' });
+                const orangeData = await orangeResponse.json();
+                
+                if (!orangeResponse.ok) { 
+                    showToast(`Erreur Orange: ${orangeData.detail || orangeData.message}`, true); 
+                    hideLoading(); 
+                    return; 
+                }
+                
+                // Créer compte MTN (la mise à jour est gérée automatiquement si le compte existe déjà)
+                const mtnResponse = await fetch(`http://localhost:8000/mtn/user/create?account_id=${userId}&full_name=${encodeURIComponent(fullName)}&pin=${pin}&phone_number=${mtnPhone}`, { method: 'POST' });
+                const mtnData = await mtnResponse.json();
+                
+                if (!mtnResponse.ok) { 
+                    showToast(`Erreur MTN: ${mtnData.detail || mtnData.message}`, true); 
+                    hideLoading(); 
+                    return; 
+                }
+                
+                showToast(`✅ Compte créé avec succès pour ${fullName} ! Redirection...`);
+                
+                setTimeout(function() {
+                    window.location.href = 'index.html';
+                }, 2000);
+                
+            } catch (error) { 
+                showToast('Erreur de connexion au serveur', true); 
+                console.error(error); 
+                hideLoading();
+            }
+        }
+    </script>
+</body>
+</html>

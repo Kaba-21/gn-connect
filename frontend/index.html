@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GN-Connect - Accueil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); transition: all 0.3s ease; }
+        .btn-primary:hover { transform: scale(1.02); box-shadow: 0 10px 20px rgba(102,126,234,0.3); }
+        .loading-spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+    <div class="container mx-auto max-w-md">
+        <div class="text-center mb-8">
+            <div class="inline-block bg-white/20 backdrop-blur-sm rounded-2xl px-6 py-3 mb-4">
+                <i class="fas fa-university text-white text-3xl"></i>
+            </div>
+            <h1 class="text-4xl font-bold text-white mb-2">GN-Connect</h1>
+            <p class="text-white/80 text-sm">Agrégateur Open Banking Guinée</p>
+        </div>
+
+        <div class="glass-card p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-6 text-center">
+                <i class="fas fa-lock text-purple-600 mr-2"></i>
+                Authentification
+            </h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ID Utilisateur</label>
+                    <input type="text" id="user_id" value="KADIATOU_001" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Code PIN Orange</label>
+                    <input type="password" id="orange_pin" value="1234" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Code PIN MTN</label>
+                    <input type="password" id="mtn_pin" value="1234" class="w-full border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-purple-500">
+                </div>
+                
+                <div class="mt-6">
+                    <button onclick="authenticate()" class="w-full btn-primary text-white font-semibold py-2 rounded-xl transition">
+                        <i class="fas fa-key mr-2"></i> Se connecter
+                    </button>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <p class="text-sm text-gray-600">
+                        Pas encore de compte ? 
+                        <a href="register.html" class="text-purple-600 hover:text-purple-700 font-medium">
+                            Créer un compte gratuitement
+                        </a>
+                    </p>
+                </div>
+                
+                <div id="auth_status" class="text-sm text-center mt-3"></div>
+            </div>
+        </div>
+
+        <div id="loadingOverlay" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div class="bg-white rounded-2xl p-6 flex flex-col items-center">
+                <div class="loading-spinner w-8 h-8"></div>
+                <p class="mt-3 text-gray-600 text-sm">Chargement...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showLoading() { document.getElementById('loadingOverlay').classList.remove('hidden'); }
+        function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
+
+        async function authenticate() {
+            showLoading();
+            const userId = document.getElementById('user_id').value;
+            const orangePin = document.getElementById('orange_pin').value;
+            const mtnPin = document.getElementById('mtn_pin').value;
+
+            try {
+                const response = await fetch(`http://localhost:8000/aggregated/auth?user_id=${userId}&orange_pin=${orangePin}&mtn_pin=${mtnPin}`, { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.results.orange?.status === 'success' && data.results.mtn?.status === 'success') {
+                    sessionStorage.setItem('userId', userId);
+                    sessionStorage.setItem('orangeToken', data.results.orange.access_token);
+                    sessionStorage.setItem('mtnToken', data.results.mtn.access_token);
+                    sessionStorage.setItem('authTime', new Date().toISOString());
+                    // CORRECTION: Redirection relative (même dossier)
+                    window.location.href = 'dashboard.html';
+                } else {
+                    document.getElementById('auth_status').innerHTML = '<span class="text-red-600">❌ Échec d\'authentification</span>';
+                }
+            } catch (error) {
+                document.getElementById('auth_status').innerHTML = '<span class="text-red-600">❌ Erreur de connexion</span>';
+            }
+            hideLoading();
+        }
+    </script>
+</body>
+</html>

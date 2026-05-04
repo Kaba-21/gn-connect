@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GN-Connect - Crédit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; }
+        .nav-active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .nav-inactive { color: #64748b; }
+        .nav-inactive:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+    <div class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-3">
+                <div class="flex items-center gap-2"><i class="fas fa-university text-purple-600 text-xl"></i><span class="font-bold text-gray-800">GN-Connect</span></div>
+                <div class="flex gap-1">
+                    <a href="dashboard.html" class="nav-inactive px-4 py-2 rounded-lg text-sm font-medium transition"><i class="fas fa-tachometer-alt mr-2"></i>Tableau de bord</a>
+                    <a href="transactions.html" class="nav-inactive px-4 py-2 rounded-lg text-sm font-medium transition"><i class="fas fa-history mr-2"></i>Transactions</a>
+                    <a href="credit.html" class="nav-active px-4 py-2 rounded-lg text-sm font-medium transition"><i class="fas fa-star mr-2"></i>Crédit</a>
+                </div>
+                <button onclick="logout()" class="px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded-lg"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid md:grid-cols-2 gap-6">
+            <!-- Score Card -->
+            <div class="bg-white rounded-2xl shadow-sm p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">⭐ Votre score de crédit</h2>
+                <div class="flex flex-col items-center">
+                    <div class="relative w-56 h-56">
+                        <canvas id="scoreGauge"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="scoreValue" class="text-5xl font-bold">0</span>
+                            <span class="text-sm text-gray-500">/100</span>
+                        </div>
+                    </div>
+                    <div id="scoreMessage" class="mt-4 text-center font-medium px-4 py-2 rounded-full"></div>
+                    <div id="recommendation" class="mt-4 text-center text-gray-600 text-sm"></div>
+                </div>
+            </div>
+
+            <!-- Simulation Card -->
+            <div class="bg-white rounded-2xl shadow-sm p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">💳 Simuler un microcrédit</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Montant (GNF)</label>
+                        <input type="number" id="loan_amount" value="500000" class="w-full border border-gray-300 rounded-xl px-4 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Durée (mois)</label>
+                        <select id="loan_duration" class="w-full border border-gray-300 rounded-xl px-4 py-2">
+                            <option value="3">3 mois</option><option value="6" selected>6 mois</option>
+                            <option value="9">9 mois</option><option value="12">12 mois</option>
+                            <option value="18">18 mois</option><option value="24">24 mois</option>
+                        </select>
+                    </div>
+                    <button onclick="simulateCredit()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-xl transition">
+                        <i class="fas fa-chart-line mr-2"></i> Simuler
+                    </button>
+                    <div id="simulation_result" class="hidden mt-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scoreGauge = null;
+
+        function checkAuth() { if (!sessionStorage.getItem('userId')) window.location.href = '/frontend/index.html'; }
+        function logout() { sessionStorage.clear(); window.location.href = '/frontend/index.html'; }
+
+        async function loadScore() {
+            checkAuth();
+            const userId = sessionStorage.getItem('userId');
+            const response = await fetch(`http://localhost:8000/aggregated/score/${userId}`);
+            const data = await response.json();
+            const score = data.score;
+            document.getElementById('scoreValue').innerHTML = score;
+            updateScoreGauge(score);
+            document.getElementById('recommendation').innerHTML = data.recommendation || '';
+        }
+
+        function updateScoreGauge(score) {
+            const ctx = document.getElementById('scoreGauge').getContext('2d');
+            const color = score >= 70 ? '#10b981' : (score >= 40 ? '#f59e0b' : '#ef4444');
+            if (scoreGauge) scoreGauge.destroy();
+            scoreGauge = new Chart(ctx, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [score, 100 - score], backgroundColor: [color, '#e5e7eb'], borderWidth: 0 }] },
+                options: { cutout: '70%', responsive: true }
+            });
+            const msgDiv = document.getElementById('scoreMessage');
+            const msg = score >= 70 ? '✅ Risque faible - Crédit recommandé' : (score >= 40 ? '⚠️ Risque moyen - Crédit à étudier' : '❌ Risque élevé - Crédit déconseillé');
+            msgDiv.innerHTML = msg;
+            msgDiv.className = `mt-4 text-center font-medium px-4 py-2 rounded-full ${score >= 70 ? 'bg-green-100 text-green-700' : (score >= 40 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700')}`;
+        }
+
+        async function simulateCredit() {
+            const userId = sessionStorage.getItem('userId');
+            const amount = document.getElementById('loan_amount').value;
+            const duration = document.getElementById('loan_duration').value;
+            const response = await fetch(`http://localhost:8000/aggregated/simulate-credit?user_id=${userId}&requested_amount=${amount}&duration_months=${duration}`, { method: 'POST' });
+            const data = await response.json();
+            const resultDiv = document.getElementById('simulation_result');
+            
+            if (data.eligibility === 'Crédit approuvé' || data.eligibility === 'Credit approved' || data.eligibility === 'APPROVED') {
+                resultDiv.innerHTML = `<div class="bg-green-50 border border-green-200 rounded-xl p-4"><p class="text-green-800 font-semibold">✅ Crédit approuvé</p><div class="grid grid-cols-2 gap-2 mt-2 text-sm"><p>Mensualité:</p><p class="font-bold">${data.monthly_payment?.toLocaleString()} GNF</p><p>Total:</p><p class="font-bold">${data.total_to_reimburse?.toLocaleString()} GNF</p></div></div>`;
+            } else {
+                resultDiv.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-xl p-4 text-red-800">❌ ${data.eligibility}<br><span class="text-sm">${data.reason || ''}</span></div>`;
+            }
+            resultDiv.classList.remove('hidden');
+        }
+
+        loadScore();
+    </script>
+</body>
+</html>

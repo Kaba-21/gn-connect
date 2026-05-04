@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GN-Connect - Tableau de bord</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; }
+        .stat-card { background: white; border-radius: 20px; transition: all 0.3s ease; border-left: 4px solid; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        .nav-active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .nav-inactive { color: #64748b; }
+        .nav-inactive:hover { background: #f1f5f9; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; border-radius: 24px; max-width: 500px; width: 90%; }
+        .toast { position: fixed; bottom: 20px; right: 20px; z-index: 1100; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #e5e7eb; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-3">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-university text-purple-600 text-xl"></i>
+                    <span class="font-bold text-gray-800">GN-Connect</span>
+                </div>
+                <div class="flex gap-1">
+                    <a href="dashboard.html" class="nav-active px-4 py-2 rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Tableau de bord
+                    </a>
+                    <a href="transactions.html" class="nav-inactive px-4 py-2 rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-history mr-2"></i>Transactions
+                    </a>
+                    <a href="credit.html" class="nav-inactive px-4 py-2 rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-star mr-2"></i>Crédit
+                    </a>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="setLanguage('fr')" class="px-2 py-1 text-sm bg-gray-100 rounded-lg">FRANCAIS</button>
+                    <button onclick="setLanguage('en')" class="px-2 py-1 text-sm bg-gray-100 rounded-lg">ENGLISH</button>
+                    <button onclick="logout()" class="px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded-lg transition">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-800" id="welcome_title">Tableau de bord</h1>
+            <p class="text-gray-500 text-sm" id="welcome_subtitle">Gérez vos comptes Orange Money et MTN</p>
+        </div>
+
+        <div class="grid md:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card p-5" style="border-left-color: #3b82f6;">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm" id="total_balance_label">Solde total</p>
+                        <p class="text-2xl font-bold" id="total_balance">0 GNF</p>
+                    </div>
+                    <button onclick="refreshBalance()" class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center hover:bg-blue-200 transition">
+                        <i class="fas fa-sync-alt text-blue-600"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="stat-card p-5" style="border-left-color: #10b981;">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm" id="accounts_label">Comptes actifs</p>
+                        <p class="text-2xl font-bold" id="active_accounts">0</p>
+                    </div>
+                    <i class="fas fa-building text-green-600 text-xl"></i>
+                </div>
+            </div>
+            <div class="stat-card p-5" style="border-left-color: #8b5cf6;">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm" id="transactions_label">Transactions</p>
+                        <p class="text-2xl font-bold" id="transaction_count">0</p>
+                    </div>
+                    <button onclick="openAddTransactionModal()" class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center hover:bg-purple-200 transition">
+                        <i class="fas fa-plus text-purple-600"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="stat-card p-5" style="border-left-color: #f59e0b;">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-gray-500 text-sm" id="score_label">Score crédit</p>
+                        <p class="text-2xl font-bold" id="credit_score">-</p>
+                    </div>
+                    <button onclick="refreshScore()" class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center hover:bg-yellow-200 transition">
+                        <i class="fas fa-chart-line text-yellow-600"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm p-4 mb-6">
+            <h3 class="font-bold text-gray-800 mb-3 text-sm">⚡ Actions rapides</h3>
+            <div class="flex flex-wrap gap-3">
+                <button onclick="openDepositModal()" class="px-4 py-2 bg-green-600 text-white rounded-xl text-sm hover:bg-green-700 transition">
+                    <i class="fas fa-plus-circle mr-1"></i> Déposer
+                </button>
+                <button onclick="openTransferModal()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm hover:bg-blue-700 transition">
+                    <i class="fas fa-exchange-alt mr-1"></i> Transférer
+                </button>
+                <button onclick="refreshAll()" class="px-4 py-2 bg-gray-600 text-white rounded-xl text-sm hover:bg-gray-700 transition">
+                    <i class="fas fa-sync-alt mr-1"></i> Tout actualiser
+                </button>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl shadow-sm p-6">
+                <h3 class="font-bold text-gray-800 mb-4" id="balance_chart_title">Répartition des soldes</h3>
+                <canvas id="balanceChart" height="250"></canvas>
+                <div id="accounts_details" class="mt-4 space-y-2"></div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm p-6">
+                <h3 class="font-bold text-gray-800 mb-4" id="score_chart_title">Score de crédit</h3>
+                <div class="flex flex-col items-center">
+                    <div class="relative w-48 h-48">
+                        <canvas id="scoreGauge"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="scoreValue" class="text-4xl font-bold">0</span>
+                            <span class="text-xs text-gray-500">/100</span>
+                        </div>
+                    </div>
+                    <div id="scoreMessage" class="mt-4 text-center text-sm font-medium px-4 py-2 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="depositModal" class="modal">
+        <div class="modal-content p-6">
+            <h3 class="text-xl font-bold mb-4">💰 Déposer de l'argent</h3>
+            <select id="deposit_provider" class="w-full border rounded-xl px-4 py-2 mb-3">
+                <option value="orange">Orange Money</option>
+                <option value="mtn">MTN Mobile Money</option>
+            </select>
+            <input type="number" id="deposit_amount" placeholder="Montant (GNF)" class="w-full border rounded-xl px-4 py-2 mb-4">
+            <div class="flex gap-3">
+                <button onclick="closeModal('depositModal')" class="flex-1 px-4 py-2 bg-gray-200 rounded-xl">Annuler</button>
+                <button onclick="deposit()" class="flex-1 px-4 py-2 bg-green-600 text-white rounded-xl">Déposer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="transferModal" class="modal">
+        <div class="modal-content p-6">
+            <h3 class="text-xl font-bold mb-4">💸 Transférer de l'argent</h3>
+            <select id="transfer_from" class="w-full border rounded-xl px-4 py-2 mb-3">
+                <option value="orange">Orange Money</option>
+                <option value="mtn">MTN Mobile Money</option>
+            </select>
+            <input type="text" id="transfer_to" placeholder="Numéro destinataire" class="w-full border rounded-xl px-4 py-2 mb-3">
+            <input type="number" id="transfer_amount" placeholder="Montant (GNF)" class="w-full border rounded-xl px-4 py-2 mb-3">
+            <input type="password" id="transfer_pin" placeholder="Code PIN" value="1234" class="w-full border rounded-xl px-4 py-2 mb-4">
+            <div class="flex gap-3">
+                <button onclick="closeModal('transferModal')" class="flex-1 px-4 py-2 bg-gray-200 rounded-xl">Annuler</button>
+                <button onclick="transfer()" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl">Transférer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addTransactionModal" class="modal">
+        <div class="modal-content p-6">
+            <h3 class="text-xl font-bold mb-4">📝 Ajouter une transaction</h3>
+            <select id="tx_provider" class="w-full border rounded-xl px-4 py-2 mb-3">
+                <option value="orange">Orange Money</option>
+                <option value="mtn">MTN Mobile Money</option>
+            </select>
+            <select id="tx_type" class="w-full border rounded-xl px-4 py-2 mb-3">
+                <option value="deposit">Dépôt</option>
+                <option value="payment">Paiement</option>
+                <option value="withdrawal">Retrait</option>
+            </select>
+            <input type="number" id="tx_amount" placeholder="Montant (GNF)" class="w-full border rounded-xl px-4 py-2 mb-3">
+            <input type="text" id="tx_description" placeholder="Description" class="w-full border rounded-xl px-4 py-2 mb-4">
+            <div class="flex gap-3">
+                <button onclick="closeModal('addTransactionModal')" class="flex-1 px-4 py-2 bg-gray-200 rounded-xl">Annuler</button>
+                <button onclick="addTransaction()" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-xl">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="globalLoader" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+        <div class="bg-white rounded-xl p-4 flex items-center gap-3">
+            <div class="loading-spinner"></div>
+            <span>Chargement...</span>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden">
+        <div class="bg-white rounded-xl shadow-lg p-3 flex items-center gap-3 border-l-4 border-green-500">
+            <i id="toast_icon" class="fas fa-check-circle text-green-500"></i>
+            <p id="toast_message" class="text-sm">Message</p>
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'fr';
+        let balanceChart = null;
+        let scoreGauge = null;
+
+        const translations = {
+            fr: { total_balance_label: "Solde total", accounts_label: "Comptes actifs", transactions_label: "Transactions", score_label: "Score crédit", balance_chart_title: "Répartition des soldes", score_chart_title: "Score de crédit", welcome_title: "Tableau de bord", welcome_subtitle: "Gérez vos comptes Orange Money et MTN", low_risk: "✅ Risque faible", medium_risk: "⚠️ Risque moyen", high_risk: "❌ Risque élevé" },
+            en: { total_balance_label: "Total balance", accounts_label: "Active accounts", transactions_label: "Transactions", score_label: "Credit score", balance_chart_title: "Balance distribution", score_chart_title: "Credit score", welcome_title: "Dashboard", welcome_subtitle: "Manage your Orange Money and MTN accounts", low_risk: "✅ Low risk", medium_risk: "⚠️ Medium risk", high_risk: "❌ High risk" }
+        };
+
+        function showLoading() { document.getElementById('globalLoader').style.display = 'flex'; }
+        function hideLoading() { document.getElementById('globalLoader').style.display = 'none'; }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast_icon');
+            const border = toast.querySelector('.border-l-4');
+            if (isError) {
+                icon.className = 'fas fa-exclamation-circle text-red-500';
+                border.className = 'border-l-4 border-red-500';
+            } else {
+                icon.className = 'fas fa-check-circle text-green-500';
+                border.className = 'border-l-4 border-green-500';
+            }
+            document.getElementById('toast_message').innerText = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function openDepositModal() { openModal('depositModal'); }
+        function openTransferModal() { openModal('transferModal'); }
+        function openAddTransactionModal() { openModal('addTransactionModal'); }
+
+        function checkAuth() { if (!sessionStorage.getItem('userId')) window.location.href = '/frontend/index.html'; return sessionStorage.getItem('userId'); }
+        function setLanguage(lang) { currentLang = lang; updateUI(); }
+        function updateUI() { const t = translations[currentLang]; Object.keys(t).forEach(id => { if(document.getElementById(id)) document.getElementById(id).innerText = t[id]; }); }
+        function logout() { sessionStorage.clear(); window.location.href = '/frontend/index.html'; }
+
+        async function invalidateCache(userId) {
+            try {
+                await fetch(`http://localhost:8000/aggregated/invalidate-cache/${userId}`, { method: 'POST' });
+            } catch(e) { console.log('Cache invalidation error:', e); }
+        }
+
+        async function refreshBalance() {
+            const userId = checkAuth();
+            try {
+                const response = await fetch(`http://localhost:8000/aggregated/balance/${userId}`);
+                const data = await response.json();
+                document.getElementById('total_balance').innerHTML = `${data.total_balance_gross.toLocaleString()} GNF`;
+                document.getElementById('active_accounts').innerHTML = data.accounts.length;
+                updateBalanceChart(data.accounts);
+                updateAccountsDetails(data.accounts);
+            } catch(error) { showToast('Erreur', true); }
+        }
+
+        async function refreshScore() {
+            const userId = checkAuth();
+            try {
+                const response = await fetch(`http://localhost:8000/aggregated/score/${userId}`);
+                const data = await response.json();
+                document.getElementById('credit_score').innerHTML = `${data.score}/100`;
+                document.getElementById('scoreValue').innerHTML = data.score;
+                updateScoreGauge(data.score);
+            } catch(error) { showToast('Erreur', true); }
+        }
+
+        async function refreshAll() {
+            showLoading();
+            const userId = checkAuth();
+            await invalidateCache(userId);
+            await refreshBalance();
+            await refreshScore();
+            await loadTransactionCount();
+            hideLoading();
+            showToast('Données actualisées !');
+        }
+
+        async function loadTransactionCount() {
+            const userId = checkAuth();
+            try {
+                const response = await fetch(`http://localhost:8000/aggregated/transactions/${userId}?limit=1`);
+                const data = await response.json();
+                document.getElementById('transaction_count').innerHTML = data.total_count || 0;
+            } catch(error) {}
+        }
+
+        async function deposit() {
+            const provider = document.getElementById('deposit_provider').value;
+            const amount = document.getElementById('deposit_amount').value;
+            if (!amount || amount <= 0) { showToast('Montant invalide', true); return; }
+            
+            const userId = checkAuth();
+            const token = sessionStorage.getItem('orangeToken');
+            const mtnToken = sessionStorage.getItem('mtnToken');
+            const mtnAccountId = `${userId}_MTN_001`;
+            
+            showLoading();
+            try {
+                let response;
+                if (provider === 'orange') {
+                    response = await fetch(`http://localhost:8000/orange/transaction/add?user_id=${userId}&amount=${amount}&type=deposit&description=Dépôt&token=${token}`, { method: 'POST' });
+                } else {
+                    // CORRECTION: Utiliser transaction/add avec type deposit pour MTN
+                    response = await fetch(`http://localhost:8000/mtn/transaction/add?account_id=${mtnAccountId}&amount=${amount}&type=deposit&description=Dépôt&authorization=Bearer ${mtnToken}`, { method: 'POST' });
+                }
+                if (response.ok) {
+                    const data = await response.json();
+                    showToast(data.message);
+                    closeModal('depositModal');
+                    document.getElementById('deposit_amount').value = '';
+                    await invalidateCache(userId);
+                    await refreshAll();
+                } else {
+                    const error = await response.text();
+                    showToast('Erreur: ' + error, true);
+                }
+            } catch(error) { showToast('Erreur de connexion', true); }
+            hideLoading();
+        }
+
+        async function transfer() {
+            const fromProvider = document.getElementById('transfer_from').value;
+            const to = document.getElementById('transfer_to').value;
+            const amount = document.getElementById('transfer_amount').value;
+            const pin = document.getElementById('transfer_pin').value;
+            
+            if (!amount || amount <= 0) { showToast('Montant invalide', true); return; }
+            if (!to) { showToast('Numéro destinataire requis', true); return; }
+            
+            const userId = checkAuth();
+            
+            showLoading();
+            try {
+                let response;
+                if (fromProvider === 'orange') {
+                    response = await fetch(`http://localhost:8000/orange/transfer?from_user_id=${userId}&to_msisdn=${to}&amount=${amount}&pin=${pin}`, { method: 'POST' });
+                } else {
+                    const mtnToken = sessionStorage.getItem('mtnToken');
+                    const mtnAccountId = `${userId}_MTN_001`;
+                    response = await fetch(`http://localhost:8000/mtn/pay?from_account=${mtnAccountId}&to_phone=${to}&amount=${amount}&pin=${pin}&authorization=Bearer ${mtnToken}`, { method: 'POST' });
+                }
+                if (response.ok) {
+                    const data = await response.json();
+                    showToast(data.message || `Transfert de ${parseInt(amount).toLocaleString()} GNF effectué !`);
+                    closeModal('transferModal');
+                    document.getElementById('transfer_amount').value = '';
+                    document.getElementById('transfer_to').value = '';
+                    await invalidateCache(userId);
+                    await refreshAll();
+                } else {
+                    const error = await response.text();
+                    showToast('Erreur: ' + error, true);
+                }
+            } catch(error) { showToast('Erreur de connexion', true); }
+            hideLoading();
+        }
+
+        async function addTransaction() {
+            const provider = document.getElementById('tx_provider').value;
+            const type = document.getElementById('tx_type').value;
+            const amount = document.getElementById('tx_amount').value;
+            const description = document.getElementById('tx_description').value;
+            
+            if (!amount || amount <= 0) { showToast('Montant invalide', true); return; }
+            
+            const userId = checkAuth();
+            const token = sessionStorage.getItem('orangeToken');
+            const mtnToken = sessionStorage.getItem('mtnToken');
+            const mtnAccountId = `${userId}_MTN_001`;
+            
+            showLoading();
+            try {
+                let response;
+                if (provider === 'orange') {
+                    response = await fetch(`http://localhost:8000/orange/transaction/add?user_id=${userId}&amount=${amount}&type=${type}&description=${encodeURIComponent(description)}&token=${token}`, { method: 'POST' });
+                } else {
+                    response = await fetch(`http://localhost:8000/mtn/transaction/add?account_id=${mtnAccountId}&amount=${amount}&type=${type}&description=${encodeURIComponent(description)}&authorization=Bearer ${mtnToken}`, { method: 'POST' });
+                }
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    showToast(data.message);
+                    closeModal('addTransactionModal');
+                    document.getElementById('tx_amount').value = '';
+                    document.getElementById('tx_description').value = '';
+                    await invalidateCache(userId);
+                    await refreshAll();
+                } else {
+                    const error = await response.text();
+                    showToast('Erreur: ' + error, true);
+                }
+            } catch(error) { showToast('Erreur de connexion: ' + error.message, true); }
+            hideLoading();
+        }
+
+        function updateBalanceChart(accounts) {
+            const ctx = document.getElementById('balanceChart').getContext('2d');
+            if (balanceChart) balanceChart.destroy();
+            balanceChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: ['Orange Money', 'MTN Money'], datasets: [{ data: accounts.map(a => a.balance), backgroundColor: ['#f97316', '#eab308'], borderWidth: 0 }] },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function updateScoreGauge(score) {
+            const ctx = document.getElementById('scoreGauge').getContext('2d');
+            const color = score >= 70 ? '#10b981' : (score >= 40 ? '#f59e0b' : '#ef4444');
+            if (scoreGauge) scoreGauge.destroy();
+            scoreGauge = new Chart(ctx, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [score, 100 - score], backgroundColor: [color, '#e5e7eb'], borderWidth: 0 }] },
+                options: { cutout: '70%', responsive: true }
+            });
+            const msg = document.getElementById('scoreMessage');
+            const t = translations[currentLang];
+            const level = score >= 70 ? t.low_risk : (score >= 40 ? t.medium_risk : t.high_risk);
+            msg.innerHTML = level;
+            msg.className = `mt-4 text-center text-sm font-medium px-4 py-2 rounded-full ${score >= 70 ? 'bg-green-100 text-green-700' : (score >= 40 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700')}`;
+        }
+
+        function updateAccountsDetails(accounts) {
+            const div = document.getElementById('accounts_details');
+            div.innerHTML = accounts.map(acc => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-xl">
+                    <div><i class="fas fa-mobile-alt ${acc.provider === 'orange_money_gn' ? 'text-orange-500' : 'text-yellow-500'} mr-2"></i>${acc.provider === 'orange_money_gn' ? 'Orange Money' : 'MTN Money'}<span class="text-xs text-gray-400 ml-2">${acc.msisdn}</span></div>
+                    <span class="font-bold">${acc.balance.toLocaleString()} GNF</span>
+                </div>
+            `).join('');
+        }
+
+        async function loadDashboard() {
+            showLoading();
+            await refreshBalance();
+            await refreshScore();
+            await loadTransactionCount();
+            hideLoading();
+        }
+
+        updateUI();
+        loadDashboard();
+    </script>
+</body>
+</html>

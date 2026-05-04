@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GN-Connect - Transactions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; }
+        .nav-active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .nav-inactive { color: #64748b; }
+        .nav-inactive:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+    <div class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-3">
+                <div class="flex items-center gap-2"><i class="fas fa-university text-purple-600 text-xl"></i><span class="font-bold text-gray-800">GN-Connect</span></div>
+                <div class="flex gap-1">
+                    <a href="dashboard.html" class="nav-inactive px-4 py-2 rounded-lg text-sm font-medium transition"><i class="fas fa-tachometer-alt mr-2"></i>Tableau de bord</a>
+                    <a href="transactions.html" class="nav-active px-4 py-2 rounded-lg text-sm font-medium transition"><i class="fas fa-history mr-2"></i>Transactions</a>
+                    <a href="credit.html" class="nav-inactive px-4 py-2 rounded-lg text-sm font-medium transition"><i class="fas fa-star mr-2"></i>Crédit</a>
+                </div>
+                <button onclick="logout()" class="px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded-lg"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">📋 Historique des transactions</h1>
+        <p class="text-gray-500 text-sm mb-6" id="subtitle">Transactions Orange Money + MTN Mobile Money</p>
+
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Date</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Opérateur</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Montant</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium text-gray-500">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions_body"></tbody>
+                </table>
+            </div>
+            <div id="loading" class="text-center py-8 text-gray-500">Chargement...</div>
+        </div>
+    </div>
+
+    <script>
+        function checkAuth() { if (!sessionStorage.getItem('userId')) window.location.href = '/frontend/index.html'; }
+        function logout() { sessionStorage.clear(); window.location.href = '/frontend/index.html'; }
+
+        async function loadTransactions() {
+            checkAuth();
+            const userId = sessionStorage.getItem('userId');
+            try {
+                const response = await fetch(`http://localhost:8000/aggregated/transactions/${userId}?limit=20`);
+                const data = await response.json();
+                const tbody = document.getElementById('transactions_body');
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.transactions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-400">Aucune transaction trouvée. Générez des données de test.</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.transactions.map(tx => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-6 py-3 text-sm">${tx.date?.substring(0, 10) || '-'}</td>
+                        <td class="px-6 py-3 text-sm"><span class="px-2 py-1 rounded-full text-xs ${tx.provider === 'orange_money_gn' ? 'bg-orange-100 text-orange-700' : 'bg-yellow-100 text-yellow-700'}">${tx.provider === 'orange_money_gn' ? 'Orange' : 'MTN'}</span></td>
+                        <td class="px-6 py-3 text-sm ${tx.amount < 0 ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}">${tx.amount < 0 ? '-' : '+'} ${Math.abs(tx.amount).toLocaleString()} GNF</td>
+                        <td class="px-6 py-3 text-sm text-gray-500">${tx.description?.substring(0, 50) || '-'}</td>
+                    </tr>
+                `).join('');
+            } catch(error) { document.getElementById('loading').innerHTML = 'Erreur de chargement'; }
+        }
+        loadTransactions();
+    </script>
+</body>
+</html>
